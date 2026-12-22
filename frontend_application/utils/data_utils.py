@@ -1,77 +1,42 @@
 from typing import Dict, List, Optional
 from datetime import datetime
+from functools import lru_cache
 import copy
-import os
 import logging
 from .chat_database import ChatDatabase
 from .chat_history_cache import ChatHistoryCache
-from fastapi import Request, Header, Depends, HTTPException
-from datetime import timedelta
+from fastapi import Header, HTTPException
 from databricks.sdk import WorkspaceClient
 from .models import MessageResponse
 
 logger = logging.getLogger(__name__)
 
 
-def get_token(
-    x_forwarded_access_token: str = Header(None, alias="X-Forwarded-Access-Token")
+@lru_cache(maxsize=1)
+def _local_user() -> dict:
+    """Identity of the configured Databricks CLI profile, for local development."""
+    me = WorkspaceClient().current_user.me()
+    return {"email": me.user_name, "user_id": me.id, "username": me.user_name,
+            "displayName": me.display_name}
+
+
+async def get_user_info(
+    x_forwarded_email: Optional[str] = Header(None),
+    x_forwarded_user: Optional[str] = Header(None),
+    x_forwarded_preferred_username: Optional[str] = Header(None),
 ) -> dict:
-    # Try to get the token from the header, else from the environment variable
-    return x_forwarded_access_token or os.environ.get("LOCAL_API_TOKEN")
+    """Identify the caller.
 
-async def check_endpoint_capabilities(
-    model: str,
-    streaming_support_cache: dict,
-    user_access_token: str = Depends(get_token)
-) -> tuple[bool, bool]:
+    Databricks Apps authenticates every request and forwards the user's identity in
+    X-Forwarded-* headers. Locally (no proxy in front of the app) fall back to the
+    identity of the Databricks CLI profile.
     """
-    Check if endpoint supports streaming and trace data.
-    Returns (supports_streaming, supports_trace)
-    """
-    client = WorkspaceClient(token=user_access_token, auth_type="pat")
-    current_time = datetime.now()
-    cache_entry = streaming_support_cache['endpoints'].get(model)
-    
-    # If cache entry exists and is less than 24 hours old, use cached value
-    if cache_entry and (current_time - cache_entry['last_checked']) < timedelta(days=1):
-        return cache_entry['supports_streaming'], cache_entry['supports_trace']
-    
-    # Cache expired or doesn't exist - fetch fresh data
+    if x_forwarded_email or x_forwarded_user:
+        email = x_forwarded_email or x_forwarded_preferred_username or x_forwarded_user
+        return {"email": email, "user_id": x_forwarded_user or email, "username": email,
+                "displayName": x_forwarded_preferred_username or email}
     try:
-        endpoint = client.serving_endpoints.get(model)
-        
-        # Check if endpoint supports feedback (which enables trace data)
-        supports_trace = any(
-            entity.name == 'feedback'
-            for entity in endpoint.config.served_entities
-        )
-        
-        # Update cache with fresh data
-        streaming_support_cache['endpoints'][model] = {
-            'supports_streaming': False,
-            'supports_trace': supports_trace,  # Use the actual detected value
-            'last_checked': current_time
-        }
-        return True, supports_trace
-        
-    except Exception as e:
-        # If error occurs, return default values
-        return True, True
-
-
-    
-async def get_user_info(user_access_token: str = Depends(get_token)) -> dict:
-    """Get user information from request headers"""
-    try:
-        w = WorkspaceClient(token=user_access_token, auth_type="pat")
-
-        current_user = w.current_user.me()
-        return {
-            "email": current_user.user_name,
-            "user_id": current_user.id,
-            "username": current_user.user_name,
-            "displayName": current_user.display_name
-        }
+        return _local_user()
     except Exception as e:
         logger.error(f"Error getting user info: {str(e)}")
         raise HTTPException(status_code=401, detail="Authentication failed")

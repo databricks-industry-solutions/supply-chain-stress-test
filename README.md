@@ -28,13 +28,13 @@ Databricks is the ideal platform for building this solution. Key advantages incl
 
 ## 🚀 Getting Started
 
-For detailed step-by-step instructions on setting up and running the frontend UI integration, please see **[RUNME.md](./RUNME.md)** which provides:
+Clone this repository into a Databricks [Git folder](https://docs.databricks.com/aws/en/repos/) and run the notebooks in order:
 
-- Complete environment setup guide
-- Databricks credentials configuration
-- Frontend build and deployment instructions
-- Database schema setup
-- Troubleshooting and maintenance tips
+1. `01_operational_data` – generate the synthetic supply chain networks.
+2. `02_stress_testing (small network)` and `03_stress_testing (large network)` – run the TTR/TTS stress tests (the large network scales out with Ray).
+3. `agent/01_build_agent`, `agent/02_evaluate_agent`, `agent/03_deploy_agent` – build and evaluate the supply chain agent, then deploy it with a chat UI as a **Databricks App** backed by Lakebase.
+
+See **[RUNME.md](./RUNME.md)** for details, the app architecture, local development and troubleshooting. To run everything as one job, deploy the included bundle: `databricks bundle deploy -t aws` (or `-t azure`) followed by `databricks bundle run supply_chain_stress_test`.
 
 ## [Vector Lab](https://www.youtube.com/@VectorLab) - Stress Testing Supply Chains with Digital Twins on Databricks
 
@@ -60,3 +60,8 @@ Any issues discovered through the use of this project should be filed as GitHub 
 | pyomo | An object-oriented algebraic modeling language in Python for structured optimization problems | BSD-3 | https://pypi.org/project/pyomo/
 | highspy | Linear optimization solver (HiGHS) | MIT | https://pypi.org/project/highspy/
 | ray | Framework for scaling AI/Python applications | Apache 2.0 | https://github.com/ray-project/ray
+| langgraph | Framework for building stateful LLM agents | MIT | https://github.com/langchain-ai/langgraph
+| langchain-openai | LangChain integration for OpenAI-compatible model APIs | MIT | https://github.com/langchain-ai/langchain
+| fastapi | Web framework for the app backend | MIT | https://github.com/fastapi/fastapi
+| sqlalchemy | SQL toolkit used for the chat history store | MIT | https://github.com/sqlalchemy/sqlalchemy
+| psycopg | PostgreSQL driver | LGPL-3.0 | https://github.com/psycopg/psycopg

@@ -1,0 +1,8 @@
+{
+  "name": "supply-chain-stress-test-app",
+  "private": true,
+  "description": "Build hook for Databricks Apps: builds the React UI during app deployment.",
+  "scripts": {
+    "build": "npm --prefix frontend_application/frontend ci --no-audit --no-fund && npm --prefix frontend_application/frontend run build"
+  }
+}

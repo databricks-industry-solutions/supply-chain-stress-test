@@ -135,10 +135,6 @@ dmypy.json
 .env.*
 !env.example
 
-# Generated at deploy time by deploy.sh from .env — contains resolved secrets
-# (CLIENT_SECRET, LOCAL_API_TOKEN, DB credentials, ...) as plaintext values.
-# Never commit it.
-app.yaml
 
 # Databricks CLI local state/cache
 .databricks/
@@ -163,3 +159,5 @@ frontend_application/frontend/yarn-debug.log*
 frontend_application/frontend/yarn-error.log*
 frontend_application/frontend/build-chat-app/
 .DS_Store
+# Local SQLite chat history (used when Lakebase is not configured)
+chat_history.db

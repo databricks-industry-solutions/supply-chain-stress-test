@@ -1,0 +1,114 @@
+# Optional: run the whole accelerator end to end as a Lakeflow Job.
+#
+#   databricks bundle deploy -t aws   --profile <profile>     # or -t azure
+#   databricks bundle run supply_chain_stress_test -t aws --profile <profile>
+#
+# Override the Unity Catalog location, app name, etc. with --var, e.g.
+#   --var catalog=my_catalog --var app_name=my-stress-test-app
+bundle:
+  name: supply-chain-stress-test
+
+variables:
+  catalog:
+    description: Catalog for the operational data and results
+    default: supply_chain_stress_test
+  schema:
+    description: Schema holding the Volume with the operational data
+    default: data
+  volume:
+    description: Volume with the operational data
+    default: operational
+  results_schema:
+    description: Schema for the large-network stress test results
+    default: results
+  llm_endpoint:
+    description: Foundation Model endpoint used by the agent
+    default: databricks-claude-sonnet-5-5
+  app_name:
+    description: Name of the Databricks App created by agent/03_deploy_agent (max 30 chars)
+    default: supply-chain-stress-test
+  lakebase_project:
+    description: Lakebase project for the app's chat history
+    default: supply-chain-stress-test
+  experiment_name:
+    description: MLflow experiment (in the deploying user's home folder) for agent traces
+    default: supply-chain-agent
+  driver_node_type:
+    description: Node type of single-node clusters and of the Ray driver
+  worker_node_type:
+    description: Node type of the Ray workers (03_stress_testing large network)
+
+targets:
+  aws:
+    default: true
+    variables:
+      driver_node_type: m5d.2xlarge
+      worker_node_type: rd-fleet.xlarge
+  azure:
+    variables:
+      driver_node_type: Standard_D8ds_v5
+      worker_node_type: Standard_E4ds_v5
+
+resources:
+  jobs:
+    supply_chain_stress_test:
+      name: supply-chain-stress-test
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: schema, default: "${var.schema}"}
+        - {name: read_schema, default: "${var.schema}"}
+        - {name: write_schema, default: "${var.results_schema}"}
+        - {name: volume, default: "${var.volume}"}
+        - {name: llm_endpoint, default: "${var.llm_endpoint}"}
+        - {name: app_name, default: "${var.app_name}"}
+        - {name: lakebase_project, default: "${var.lakebase_project}"}
+        - {name: experiment_name, default: "${var.experiment_name}"}
+      job_clusters:
+        - job_cluster_key: single_node
+          new_cluster:
+            spark_version: 17.3.x-cpu-ml-scala2.13
+            node_type_id: ${var.driver_node_type}
+            num_workers: 0
+            data_security_mode: SINGLE_USER
+            spark_conf:
+              spark.master: "local[*, 4]"
+              spark.databricks.cluster.profile: singleNode
+            custom_tags:
+              ResourceClass: SingleNode
+        - job_cluster_key: ray_cluster
+          new_cluster:
+            spark_version: 17.3.x-cpu-ml-scala2.13
+            node_type_id: ${var.worker_node_type}
+            driver_node_type_id: ${var.driver_node_type}
+            num_workers: 4
+            data_security_mode: SINGLE_USER
+      tasks:
+        - task_key: operational_data
+          job_cluster_key: single_node
+          notebook_task:
+            notebook_path: ./01_operational_data.ipynb
+        - task_key: stress_testing_small_network
+          depends_on: [{task_key: operational_data}]
+          job_cluster_key: single_node
+          notebook_task:
+            notebook_path: "./02_stress_testing (small network).ipynb"
+        - task_key: stress_testing_large_network
+          depends_on: [{task_key: operational_data}]
+          job_cluster_key: ray_cluster
+          notebook_task:
+            notebook_path: "./03_stress_testing (large network).ipynb"
+        - task_key: build_agent
+          depends_on: [{task_key: operational_data}]
+          job_cluster_key: single_node
+          notebook_task:
+            notebook_path: ./agent/01_build_agent.ipynb
+        - task_key: evaluate_agent
+          depends_on: [{task_key: build_agent}]
+          job_cluster_key: single_node
+          notebook_task:
+            notebook_path: ./agent/02_evaluate_agent.ipynb
+        - task_key: deploy_agent
+          depends_on: [{task_key: evaluate_agent}]
+          job_cluster_key: single_node
+          notebook_task:
+            notebook_path: ./agent/03_deploy_agent.ipynb

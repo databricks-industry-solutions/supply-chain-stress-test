@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { sendMessage as apiSendMessage, getChatHistory, logout as apiLogout, deleteSession as apiDeleteSession, deleteAllSessions as apiDeleteAllSessions } from '../api/chatApi';
 import { config } from '../config';
 import { Message, Chat } from '../types';
-import { v4 as uuid } from 'uuid';
+const uuid = (): string => crypto.randomUUID();
 
 interface ChatContextType {
   currentChat: Chat | null;
