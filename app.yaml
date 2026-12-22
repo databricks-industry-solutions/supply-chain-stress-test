@@ -1,0 +1,29 @@
+# Databricks App runtime configuration. Resources referenced with valueFrom are
+# attached to the app (see agent/03_deploy_agent); the app's service principal is
+# granted access to each of them.
+command:
+  - uvicorn
+  - frontend_application.main:app
+  - --host
+  - 0.0.0.0
+  - --port
+  - "8000"
+env:
+  # LLM serving endpoint used by the agent (resource "llm")
+  - name: LLM_ENDPOINT
+    valueFrom: llm
+  # UC Volume (catalog.schema.volume) with dataset_small.json (resource "operational-volume")
+  - name: OPERATIONAL_VOLUME
+    valueFrom: operational-volume
+  # MLflow experiment for agent traces and user feedback (resource "experiment")
+  - name: MLFLOW_EXPERIMENT_ID
+    valueFrom: experiment
+  # Lakebase database for chat history (resource "postgres"). PGHOST, PGUSER,
+  # PGDATABASE, ... are injected automatically; the resource name is used to find
+  # the endpoint that issues database credentials.
+  - name: LAKEBASE_RESOURCE
+    valueFrom: postgres
+  - name: SCHEMA_NAME
+    value: chatbot_schema
+  - name: MLFLOW_DISABLE_AGENT_HINT
+    value: "1"

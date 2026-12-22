@@ -3,10 +3,10 @@
 
 export const config = {
   // Databricks Configuration
-  DATABRICKS_HOST: import.meta.env.VITE_DATABRICKS_HOST || 'adb-984752964297111.11.azuredatabricks.net',
+  DATABRICKS_HOST: import.meta.env.VITE_DATABRICKS_HOST || '',
 
   // MLflow Configuration
-  MLFLOW_EXPERIMENT_ID: import.meta.env.VITE_MLFLOW_EXPERIMENT_ID || '3668845090573368',
+  MLFLOW_EXPERIMENT_ID: import.meta.env.VITE_MLFLOW_EXPERIMENT_ID || '',
 
   // API Configuration
   API_BASE_URL: import.meta.env.VITE_API_BASE_URL || '/chat-api',

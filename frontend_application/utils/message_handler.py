@@ -4,7 +4,7 @@ from typing import Dict, Optional
 from .models import MessageResponse
 from .chat_database import ChatDatabase
 from .chat_history_cache import ChatHistoryCache
-from .config import SERVING_ENDPOINT_NAME
+from .config import LLM_ENDPOINT
 
 
 class MessageHandler:
@@ -22,7 +22,7 @@ class MessageHandler:
             message_id=message_id,
             content=content,
             role=role,
-            model=SERVING_ENDPOINT_NAME,
+            model=LLM_ENDPOINT,
             timestamp=datetime.now().isoformat(),
             sources=sources,
             metrics=metrics,
@@ -63,7 +63,7 @@ class MessageHandler:
             message_id=message_id,
             content=content,
             role="assistant",
-            model=SERVING_ENDPOINT_NAME,
+            model=LLM_ENDPOINT,
             timestamp=timestamp.isoformat() if isinstance(timestamp, datetime) else timestamp,
             sources=sources,
             metrics=metrics,

@@ -1,18 +1,16 @@
 import os
+
 from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv(override=True)
+# Local development reads a .env file; on Databricks Apps everything comes from app.yaml.
+load_dotenv()
 
-# Constants
-SERVING_ENDPOINT_NAME = os.getenv("SERVING_ENDPOINT_NAME")
-assert SERVING_ENDPOINT_NAME, "SERVING_ENDPOINT_NAME is not set"
+# Serving endpoint of the LLM the in-process agent calls (app resource "llm").
+LLM_ENDPOINT = os.getenv("LLM_ENDPOINT", "databricks-claude-sonnet-5-5")
 
-DATABRICKS_HOST = os.environ.get("DATABRICKS_HOST")
-MLFLOW_EXPERIMENT_ID = os.environ.get("MLFLOW_EXPERIMENT_ID", "3668845090573368")  # Default fallback
+# MLflow experiment that receives agent traces and user feedback (app resource "experiment").
+MLFLOW_EXPERIMENT_ID = os.getenv("MLFLOW_EXPERIMENT_ID")
 
-# API Configuration
-API_TIMEOUT = 160
-STREAMING_TIMEOUT = 300  # 5 minutes for streaming requests
-MAX_CONCURRENT_STREAMS = 10
-MAX_QUEUE_SIZE = 100
+# Agent runs are CPU heavy (each optimization tool call solves several MIPs) and the
+# default Databricks Apps compute has 2 vCPUs, so only a few run concurrently.
+MAX_CONCURRENT_AGENT_RUNS = int(os.getenv("MAX_CONCURRENT_AGENT_RUNS", "4"))
