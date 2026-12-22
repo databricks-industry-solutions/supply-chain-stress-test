@@ -379,7 +379,7 @@ mlflow==3.17.1
     #   databricks-langchain
     #   databricks-mcp
     #   databricks-openai
-mlflow-skinny==3.17.1
+mlflow-skinny==3.18.0
     # via
     #   databricks-agents
     #   databricks-ai-bridge
